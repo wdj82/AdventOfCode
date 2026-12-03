@@ -11,6 +11,13 @@ if (!year || !day) {
   process.exit(1);
 }
 
+const createdFiles = [];
+
+function writeAndTrack(filePath, content) {
+  fs.writeFileSync(filePath, content, "utf8");
+  createdFiles.push(filePath);
+}
+
 const dayPadded = day.toString().padStart(2, "0");
 
 const basePath = path.join("src", year, `day${dayPadded}`);
@@ -39,7 +46,7 @@ const html = `<!doctype html>
 </html>
 `;
 
-fs.writeFileSync(path.join(basePath, "index.html"), html);
+writeAndTrack(path.join(basePath, "index.html"), html);
 
 // main TS file template
 const ts = `// Advent of Code day ${parseInt(day)}
@@ -64,12 +71,12 @@ document.getElementById("partOne")?.appendChild(document.createTextNode(partOne.
 document.getElementById("partTwo")?.appendChild(document.createTextNode(partTwo.toString()));
 `;
 
-fs.writeFileSync(path.join(basePath, `day${dayPadded}.ts`), ts);
+writeAndTrack(path.join(basePath, `day${dayPadded}.ts`), ts);
 
 // rawInput placeholder file
 const raw = `export const rawInput = \`\`;`;
 
-fs.writeFileSync(path.join(basePath, "rawInput.ts"), raw);
+writeAndTrack(path.join(basePath, "rawInput.ts"), raw);
 console.log(`Created Advent of Code folder: src/${year}/day${dayPadded}`);
 
 // update year html file with new day
@@ -110,7 +117,7 @@ if (!fs.existsSync(yearIndexFile)) {
   </body>
 </html>
 `;
-  fs.writeFileSync(yearIndexFile, newYearHtml, "utf8");
+  writeAndTrack(yearIndexFile, newYearHtml);
   console.log(`Created new year index.html at src/${year}/index.html`);
 } else {
   let yearHtml = fs.readFileSync(yearIndexFile, "utf8");
@@ -127,17 +134,18 @@ if (!fs.existsSync(yearIndexFile)) {
   if (yearHtml.includes(dayLink)) {
     console.log(`Day ${day} already exists in year index.html`);
   } else {
-    const newLi = `<li><a href="${dayLink}">Day ${day}</a></li>\n`;
+    const newLi = `<li><a href="${dayLink}">Day ${parseInt(day)}</a></li>\n`;
     yearHtml = yearHtml.slice(0, ulCloseIndex) + newLi + yearHtml.slice(ulCloseIndex);
-    fs.writeFileSync(yearIndexFile, yearHtml, "utf8");
+    writeAndTrack(yearIndexFile, yearHtml);
     console.log(`Updated ${year}/index.html to include Day ${day}`);
   }
 }
 
 // format files
 try {
-  execSync('npx prettier --write "src/**/*.{js,ts,html}"', { stdio: "inherit" });
-  console.log("Prettier finished formatting all files ✅");
+  const quotedPaths = createdFiles.map((filePath) => `"${filePath}"`).join(" ");
+  execSync(`npx prettier --write ${quotedPaths}`, { stdio: "inherit" });
+  console.log("Prettier finished formatting new files ✅");
 } catch (err) {
   console.error("Prettier failed:", err);
 }
